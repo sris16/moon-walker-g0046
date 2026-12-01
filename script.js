@@ -44,6 +44,25 @@ function resetPlayer() {
 
 let platforms = [];
 
+const LEVEL_1_PLATFORMS = [
+  { x: 20, y: 470, width: 200, height: 70 },
+  { x: 270, y: 425, width: 130, height: 22 },
+  { x: 460, y: 360, width: 140, height: 22 },
+  { x: 240, y: 275, width: 150, height: 22 },
+  { x: 460, y: 200, width: 130, height: 22 },
+  { x: 630, y: 140, width: 150, height: 26 },
+];
+
+/**
+ * Load Level 1 static training platforms and reset the player at the starting ledge.
+ */
+function loadLevel1Platforms() {
+  platforms = LEVEL_1_PLATFORMS.map((platform) => ({ ...platform }));
+  player.spawnX = 80;
+  player.spawnY = 432;
+  resetPlayer();
+}
+
 const input = {
   left: false,
   right: false,
@@ -396,10 +415,50 @@ function drawPlayer() {
 }
 
 /**
+ * Render all lunar terrain platforms with regolith body, rim highlights, and crater details.
+ */
+function drawPlatforms() {
+  ctx.save();
+
+  for (const platform of platforms) {
+    const { x, y, width, height } = platform;
+
+    // Dark lunar regolith body
+    ctx.fillStyle = '#1e293b';
+    drawRoundedRect(x, y, width, height, 4);
+    ctx.fill();
+
+    // Crisp slate top surface rim and cyan highlight line
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(x, y, width, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x, y, width, 1.5);
+
+    // Subtle lunar crater/panel detail marks
+    ctx.fillStyle = '#0f172a';
+    const markStep = 36;
+    for (let offset = 16; offset < width - 16; offset += markStep) {
+      ctx.beginPath();
+      ctx.ellipse(x + offset, y + Math.min(height - 8, 12), 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle outer border
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    drawRoundedRect(x + 0.5, y + 0.5, width - 1, height - 1, 4);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
   clearCanvas();
+  drawPlatforms();
   drawPlayer();
 }
 
@@ -421,6 +480,7 @@ function gameLoop(timestamp) {
  * Initialize engine timing and start the main game loop.
  */
 function startEngine() {
+  loadLevel1Platforms();
   if (animationFrameId !== null) {
     cancelAnimationFrame(animationFrameId);
   }
