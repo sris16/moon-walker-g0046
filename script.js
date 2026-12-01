@@ -230,6 +230,31 @@ function getOverlapDepth(rectA, rectB) {
 }
 
 /**
+ * Resolve player collisions against platforms and update grounded state.
+ */
+function resolvePlatformCollisions() {
+  player.isGrounded = false;
+
+  for (const platform of platforms) {
+    if (!isAABBOverlapping(player, platform)) {
+      continue;
+    }
+
+    const { overlapX, overlapY } = getOverlapDepth(player, platform);
+
+    if (
+      overlapY <= overlapX &&
+      player.vy >= 0 &&
+      player.y + player.height - overlapY <= platform.y + 4
+    ) {
+      player.y = platform.y - player.height;
+      player.vy = 0;
+      player.isGrounded = true;
+    }
+  }
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
@@ -237,6 +262,7 @@ function update(dt) {
   handlePlayerJump();
   updatePlayerHorizontal(dt);
   updatePlayerVertical(dt);
+  resolvePlatformCollisions();
 }
 
 /**
