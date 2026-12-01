@@ -40,4 +40,49 @@ function clearCanvas() {
   ctx.fillRect(0, height - 90, width, 90);
 }
 
-clearCanvas();
+const MAX_DELTA_TIME = 0.05;
+
+let lastTimestamp = 0;
+let animationFrameId = null;
+
+/**
+ * Advance game state by a frame-rate-independent delta time in seconds.
+ * @param {number} dt
+ */
+function update(dt) {
+  void dt;
+}
+
+/**
+ * Render the current frame to the 2D canvas.
+ */
+function render() {
+  clearCanvas();
+}
+
+/**
+ * Main requestAnimationFrame loop with clamped delta time.
+ * @param {DOMHighResTimeStamp} timestamp
+ */
+function gameLoop(timestamp) {
+  const dt = Math.max(0, Math.min((timestamp - lastTimestamp) / 1000, MAX_DELTA_TIME));
+  lastTimestamp = timestamp;
+
+  update(dt);
+  render();
+
+  animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+/**
+ * Initialize engine timing and start the main game loop.
+ */
+function startEngine() {
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+  }
+  lastTimestamp = performance.now();
+  animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+startEngine();
