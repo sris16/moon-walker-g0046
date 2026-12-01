@@ -44,6 +44,15 @@ function resetPlayer() {
 
 let platforms = [];
 
+const goalBeacon = {
+  x: 705,
+  y: 88,
+  width: 34,
+  height: 52,
+  active: true,
+  pulsePhase: 0,
+};
+
 const LEVEL_1_PLATFORMS = [
   { x: 20, y: 470, width: 200, height: 70 },
   { x: 270, y: 425, width: 130, height: 22 },
@@ -325,6 +334,23 @@ function enforceWorldBounds() {
 }
 
 /**
+ * Handle reaching the extraction beacon for the current level.
+ */
+function onLevelGoalReached() {
+  console.log('Level 1 Complete!');
+  resetPlayer();
+}
+
+/**
+ * Check whether the player has overlapped the active extraction beacon.
+ */
+function checkGoalReached() {
+  if (goalBeacon.active && isAABBOverlapping(player, goalBeacon)) {
+    onLevelGoalReached();
+  }
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
@@ -334,6 +360,8 @@ function update(dt) {
   updatePlayerVertical(dt);
   resolvePlatformCollisions();
   enforceWorldBounds();
+  goalBeacon.pulsePhase += dt * 3;
+  checkGoalReached();
 }
 
 /**
@@ -454,11 +482,70 @@ function drawPlatforms() {
 }
 
 /**
+ * Render the sci-fi lunar extraction beacon with pulsing energy beam and floating core.
+ */
+function drawGoalBeacon() {
+  if (!goalBeacon.active) {
+    return;
+  }
+
+  const { x, y, width, height, pulsePhase } = goalBeacon;
+  const centerX = x + width / 2;
+  const pulse = (Math.sin(pulsePhase) + 1) / 2;
+  const beamWidth = 10 + pulse * 8;
+  const beamAlpha = 0.25 + pulse * 0.25;
+
+  ctx.save();
+
+  // Vertical glowing cyan/emerald extraction beam
+  const beamGradient = ctx.createLinearGradient(0, y + height - 6, 0, y);
+  beamGradient.addColorStop(0, `rgba(52, 211, 153, ${beamAlpha + 0.15})`);
+  beamGradient.addColorStop(0.6, `rgba(34, 211, 238, ${beamAlpha})`);
+  beamGradient.addColorStop(1, 'rgba(34, 211, 238, 0)');
+  ctx.fillStyle = beamGradient;
+  ctx.fillRect(centerX - beamWidth / 2, y + 6, beamWidth, height - 12);
+
+  // Inner bright core beam
+  ctx.fillStyle = `rgba(167, 243, 208, ${0.4 + pulse * 0.35})`;
+  ctx.fillRect(centerX - 2, y + 10, 4, height - 16);
+
+  // Metallic base pad on the platform surface
+  ctx.fillStyle = '#475569';
+  drawRoundedRect(x + 2, y + height - 8, width - 4, 8, 2);
+  ctx.fill();
+  ctx.fillStyle = '#34d399';
+  ctx.fillRect(x + 8, y + height - 9, width - 16, 2);
+
+  // Floating diamond energy core at the top
+  const coreY = y + 12 + Math.sin(pulsePhase * 1.2) * 3;
+  ctx.fillStyle = '#22d3ee';
+  ctx.beginPath();
+  ctx.moveTo(centerX, coreY - 8);
+  ctx.lineTo(centerX + 8, coreY);
+  ctx.lineTo(centerX, coreY + 8);
+  ctx.lineTo(centerX - 8, coreY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ecfeff';
+  ctx.beginPath();
+  ctx.moveTo(centerX, coreY - 4);
+  ctx.lineTo(centerX + 4, coreY);
+  ctx.lineTo(centerX, coreY + 4);
+  ctx.lineTo(centerX - 4, coreY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
   clearCanvas();
   drawPlatforms();
+  drawGoalBeacon();
   drawPlayer();
 }
 
