@@ -271,6 +271,41 @@ function resolvePlatformCollisions() {
 }
 
 /**
+ * Handle player falling into a lunar pit below the viewport.
+ */
+function onPlayerPitFall() {
+  resetPlayer();
+}
+
+/**
+ * Clamp player within canvas walls/ceiling and detect bottom pit falls.
+ */
+function enforceWorldBounds() {
+  if (player.x < 0) {
+    player.x = 0;
+    if (player.vx < 0) {
+      player.vx = 0;
+    }
+  } else if (player.x + player.width > GAME_CONFIG.width) {
+    player.x = GAME_CONFIG.width - player.width;
+    if (player.vx > 0) {
+      player.vx = 0;
+    }
+  }
+
+  if (player.y < 0) {
+    player.y = 0;
+    if (player.vy < 0) {
+      player.vy = 0;
+    }
+  }
+
+  if (player.y > GAME_CONFIG.height) {
+    onPlayerPitFall();
+  }
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
@@ -279,6 +314,7 @@ function update(dt) {
   updatePlayerHorizontal(dt);
   updatePlayerVertical(dt);
   resolvePlatformCollisions();
+  enforceWorldBounds();
 }
 
 /**
