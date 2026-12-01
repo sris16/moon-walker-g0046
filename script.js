@@ -6,6 +6,42 @@ const GAME_CONFIG = {
   debug: false,
 };
 
+const PHYSICS_CONFIG = {
+  gravity: 380,
+  jumpImpulse: -360,
+  moveAccel: 950,
+  airControlFactor: 0.65,
+  groundFriction: 0.86,
+  airDrag: 0.985,
+  maxSpeedX: 240,
+  maxFallSpeed: 420,
+};
+
+const player = {
+  x: 80,
+  y: 420,
+  width: 28,
+  height: 38,
+  vx: 0,
+  vy: 0,
+  isGrounded: false,
+  facing: 'right',
+  spawnX: 80,
+  spawnY: 420,
+};
+
+/**
+ * Reset the player to their spawn coordinates and clear motion state.
+ */
+function resetPlayer() {
+  player.x = player.spawnX;
+  player.y = player.spawnY;
+  player.vx = 0;
+  player.vy = 0;
+  player.isGrounded = false;
+  player.facing = 'right';
+}
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
