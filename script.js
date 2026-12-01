@@ -42,6 +42,60 @@ function resetPlayer() {
   player.facing = 'right';
 }
 
+const input = {
+  left: false,
+  right: false,
+  jump: false,
+  jumpPressed: false,
+};
+
+const PREVENT_DEFAULT_KEYS = new Set([
+  'Space',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+]);
+
+/**
+ * Clear all active input flags (e.g., on window blur).
+ */
+function resetInput() {
+  input.left = false;
+  input.right = false;
+  input.jump = false;
+  input.jumpPressed = false;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (PREVENT_DEFAULT_KEYS.has(e.code)) {
+    e.preventDefault();
+  }
+
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    input.left = true;
+  } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+    input.right = true;
+  } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (!e.repeat) {
+      input.jumpPressed = true;
+    }
+    input.jump = true;
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    input.left = false;
+  } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+    input.right = false;
+  } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    input.jump = false;
+  }
+});
+
+window.addEventListener('blur', resetInput);
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
