@@ -205,10 +205,89 @@ function update(dt) {
 }
 
 /**
+ * Draw a rounded rectangle path on the 2D canvas context.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @param {number} radius
+ */
+function drawRoundedRect(x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+/**
+ * Render the 2D astronaut inside the player's hitbox with directional facing.
+ */
+function drawPlayer() {
+  const { x, y, width, height, facing, isGrounded } = player;
+  const facingRight = facing === 'right';
+  const bootOffset = isGrounded ? 0 : -2;
+
+  ctx.save();
+
+  // Life-support backpack on the side opposite the facing direction
+  const packX = facingRight ? x + 1 : x + width - 6;
+  ctx.fillStyle = '#64748b';
+  drawRoundedRect(packX, y + 15, 5, 13, 2);
+  ctx.fill();
+
+  // Spacesuit torso
+  ctx.fillStyle = '#e2e8f0';
+  drawRoundedRect(x + 6, y + 14, width - 12, 15, 4);
+  ctx.fill();
+
+  // Chest control panel accent
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(x + 10, y + 18, 8, 4);
+
+  // Lunar boots (with subtle tuck when airborne)
+  const bootY = y + height - 9 + bootOffset;
+  ctx.fillStyle = '#475569';
+  drawRoundedRect(x + 7, bootY, 6, 9, 2);
+  ctx.fill();
+  drawRoundedRect(x + width - 13, bootY, 6, 9, 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(x + 7, bootY + 6, 6, 2);
+  ctx.fillRect(x + width - 13, bootY + 6, 6, 2);
+
+  // Astronaut helmet
+  ctx.fillStyle = '#f8fafc';
+  drawRoundedRect(x + 5, y, width - 10, 15, 6);
+  ctx.fill();
+
+  // Reflective cyan visor on the facing side
+  const visorX = facingRight ? x + width - 15 : x + 6;
+  ctx.fillStyle = '#38bdf8';
+  drawRoundedRect(visorX, y + 4, 9, 7, 3);
+  ctx.fill();
+
+  // Subtle visor glint
+  ctx.fillStyle = '#e0f2fe';
+  ctx.fillRect(visorX + (facingRight ? 5 : 2), y + 5, 2, 2);
+
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
   clearCanvas();
+  drawPlayer();
 }
 
 /**
