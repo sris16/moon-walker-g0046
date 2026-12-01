@@ -489,11 +489,40 @@ function updateBlockers(dt) {
 }
 
 /**
+ * Handle player contact with a moving patrol hazard.
+ */
+function onPlayerHazardHit() {
+  resetPlayer();
+}
+
+/**
+ * Check player collisions against moving blockers with a forgiving 2px hitbox padding.
+ */
+function checkBlockerCollisions() {
+  const padding = 2;
+
+  for (const blocker of blockers) {
+    const paddedBox = {
+      x: blocker.x + padding,
+      y: blocker.y + padding,
+      width: Math.max(1, blocker.width - padding * 2),
+      height: Math.max(1, blocker.height - padding * 2),
+    };
+
+    if (isAABBOverlapping(player, paddedBox)) {
+      onPlayerHazardHit();
+      break;
+    }
+  }
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
 function update(dt) {
   updateBlockers(dt);
+  checkBlockerCollisions();
   handlePlayerJump();
   updatePlayerHorizontal(dt);
   updatePlayerVertical(dt);
