@@ -179,10 +179,27 @@ function updatePlayerVertical(dt) {
 }
 
 /**
+ * Trigger lunar jump impulse when grounded and apply variable jump height damping.
+ */
+function handlePlayerJump() {
+  if (input.jumpPressed && player.isGrounded) {
+    player.vy = PHYSICS_CONFIG.jumpImpulse;
+    player.isGrounded = false;
+  }
+
+  if (!input.jump && player.vy < -120) {
+    player.vy *= 0.85;
+  }
+
+  input.jumpPressed = false;
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
 function update(dt) {
+  handlePlayerJump();
   updatePlayerHorizontal(dt);
   updatePlayerVertical(dt);
 }
