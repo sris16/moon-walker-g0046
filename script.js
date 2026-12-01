@@ -136,11 +136,40 @@ let lastTimestamp = 0;
 let animationFrameId = null;
 
 /**
+ * Update horizontal velocity with lunar acceleration/air control, friction, and position.
+ * @param {number} dt
+ */
+function updatePlayerHorizontal(dt) {
+  const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
+  if (moveDir > 0) {
+    player.facing = 'right';
+  } else if (moveDir < 0) {
+    player.facing = 'left';
+  }
+
+  if (moveDir !== 0) {
+    const accel =
+      PHYSICS_CONFIG.moveAccel * (player.isGrounded ? 1 : PHYSICS_CONFIG.airControlFactor);
+    player.vx += moveDir * accel * dt;
+  } else {
+    const damping = player.isGrounded ? PHYSICS_CONFIG.groundFriction : PHYSICS_CONFIG.airDrag;
+    player.vx *= Math.pow(damping, dt * 60);
+    if (Math.abs(player.vx) < 2) {
+      player.vx = 0;
+    }
+  }
+
+  player.vx = Math.max(-PHYSICS_CONFIG.maxSpeedX, Math.min(player.vx, PHYSICS_CONFIG.maxSpeedX));
+  player.x += player.vx * dt;
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
 function update(dt) {
-  void dt;
+  updatePlayerHorizontal(dt);
 }
 
 /**
