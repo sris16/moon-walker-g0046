@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0046: Moon Walker</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main id="game-container">
+    <header id="hud" aria-label="Game status">
+      <span id="hud-level">Level 1</span>
+      <span id="hud-score">Score: 0</span>
+      <span id="hud-timer">Time: 0.0s</span>
+      <button id="restart-btn" type="button">Restart (R)</button>
+    </header>
+
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="800" height="540">
+        Your browser does not support the HTML5 canvas element.
+      </canvas>
+
+      <section id="overlay" aria-live="polite">
+        <h1 id="overlay-title">G0046: Moon Walker</h1>
+        <p id="overlay-message">Use Arrow Keys or WASD to move and jump. Reach the lunar lander!</p>
+        <div id="overlay-stats"></div>
+        <button id="overlay-btn" type="button">Launch Mission</button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
