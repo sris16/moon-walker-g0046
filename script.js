@@ -44,6 +44,54 @@ function resetPlayer() {
 
 let currentLevel = 1;
 let platforms = [];
+let blockers = [];
+
+/**
+ * Patrol obstacle that moves along a single axis between minBound and maxBound.
+ */
+class MovingBlocker {
+  /**
+   * @param {Object} config
+   * @param {number} config.x
+   * @param {number} config.y
+   * @param {number} config.width
+   * @param {number} config.height
+   * @param {'x'|'y'} [config.axis='x']
+   * @param {number} config.minBound
+   * @param {number} config.maxBound
+   * @param {number} config.speed
+   * @param {number} [config.dir=1]
+   */
+  constructor({ x, y, width, height, axis = 'x', minBound, maxBound, speed, dir = 1 }) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.axis = axis;
+    this.minBound = minBound;
+    this.maxBound = maxBound;
+    this.speed = speed;
+    this.dir = dir;
+    this.pulsePhase = 0;
+  }
+
+  /**
+   * Advance patrol position and pulse animation by delta time in seconds.
+   * @param {number} dt
+   */
+  update(dt) {
+    this.pulsePhase += dt * 5;
+    this[this.axis] += this.dir * this.speed * dt;
+
+    if (this[this.axis] <= this.minBound) {
+      this[this.axis] = this.minBound;
+      this.dir = 1;
+    } else if (this[this.axis] >= this.maxBound) {
+      this[this.axis] = this.maxBound;
+      this.dir = -1;
+    }
+  }
+}
 
 const goalBeacon = {
   x: 705,
@@ -99,6 +147,7 @@ function loadLevel(levelNum) {
   currentLevel = targetLevel;
   dom.hudLevel.textContent = levelData.name;
   platforms = levelData.platforms.map((platform) => ({ ...platform }));
+  blockers = (levelData.blockers || []).map((blocker) => new MovingBlocker(blocker));
 
   goalBeacon.x = levelData.goal.x;
   goalBeacon.y = levelData.goal.y;
@@ -396,10 +445,21 @@ function checkGoalReached() {
 }
 
 /**
+ * Update all active moving blockers for the current frame.
+ * @param {number} dt
+ */
+function updateBlockers(dt) {
+  for (const blocker of blockers) {
+    blocker.update(dt);
+  }
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
 function update(dt) {
+  updateBlockers(dt);
   handlePlayerJump();
   updatePlayerHorizontal(dt);
   updatePlayerVertical(dt);
