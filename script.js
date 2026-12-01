@@ -131,7 +131,41 @@ const LEVELS = {
       { x: 560, y: 110, width: 120, height: 24 },
     ],
     goal: { x: 603, y: 58, width: 34, height: 52 },
-    blockers: [],
+    blockers: [
+      {
+        x: 260,
+        y: 392,
+        width: 34,
+        height: 18,
+        axis: 'x',
+        minBound: 210,
+        maxBound: 385,
+        speed: 95,
+        dir: 1,
+      },
+      {
+        x: 540,
+        y: 240,
+        width: 22,
+        height: 34,
+        axis: 'y',
+        minBound: 220,
+        maxBound: 335,
+        speed: 85,
+        dir: 1,
+      },
+      {
+        x: 310,
+        y: 120,
+        width: 40,
+        height: 18,
+        axis: 'x',
+        minBound: 270,
+        maxBound: 500,
+        speed: 120,
+        dir: 1,
+      },
+    ],
     crystals: [],
   },
 };
@@ -645,11 +679,51 @@ function drawGoalBeacon() {
 }
 
 /**
+ * Render all moving hazard blockers with armored cores and pulsing plasma highlights.
+ */
+function drawBlockers() {
+  ctx.save();
+
+  for (const blocker of blockers) {
+    const { x, y, width, height, pulsePhase } = blocker;
+    const pulse = (Math.sin(pulsePhase) + 1) / 2;
+
+    // Dark crimson/charcoal armored body
+    ctx.fillStyle = '#1f1224';
+    drawRoundedRect(x, y, width, height, 4);
+    ctx.fill();
+
+    // Inner crimson casing
+    ctx.fillStyle = '#991b1b';
+    drawRoundedRect(x + 2, y + 2, width - 4, height - 4, 3);
+    ctx.fill();
+
+    // Pulsing plasma core
+    const coreWidth = Math.max(6, width * 0.45);
+    const coreHeight = Math.max(6, height * 0.45);
+    const coreX = x + (width - coreWidth) / 2;
+    const coreY = y + (height - coreHeight) / 2;
+    ctx.fillStyle = `rgba(251, 113, 133, ${0.45 + pulse * 0.5})`;
+    drawRoundedRect(coreX, coreY, coreWidth, coreHeight, 2);
+    ctx.fill();
+
+    // Glowing hazard border
+    ctx.strokeStyle = pulse > 0.5 ? '#fb7185' : '#f43f5e';
+    ctx.lineWidth = 1.5;
+    drawRoundedRect(x + 0.5, y + 0.5, width - 1, height - 1, 4);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
   clearCanvas();
   drawPlatforms();
+  drawBlockers();
   drawGoalBeacon();
   drawPlayer();
 }
