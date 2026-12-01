@@ -42,6 +42,7 @@ function resetPlayer() {
   player.facing = 'right';
 }
 
+let currentLevel = 1;
 let platforms = [];
 
 const goalBeacon = {
@@ -53,22 +54,56 @@ const goalBeacon = {
   pulsePhase: 0,
 };
 
-const LEVEL_1_PLATFORMS = [
-  { x: 20, y: 470, width: 200, height: 70 },
-  { x: 270, y: 425, width: 130, height: 22 },
-  { x: 460, y: 360, width: 140, height: 22 },
-  { x: 240, y: 275, width: 150, height: 22 },
-  { x: 460, y: 200, width: 130, height: 22 },
-  { x: 630, y: 140, width: 150, height: 26 },
-];
+const LEVELS = {
+  1: {
+    name: 'Level 1: Lunar Training',
+    spawn: { x: 80, y: 432 },
+    platforms: [
+      { x: 20, y: 470, width: 200, height: 70 },
+      { x: 270, y: 425, width: 130, height: 22 },
+      { x: 460, y: 360, width: 140, height: 22 },
+      { x: 240, y: 275, width: 150, height: 22 },
+      { x: 460, y: 200, width: 130, height: 22 },
+      { x: 630, y: 140, width: 150, height: 26 },
+    ],
+    goal: { x: 705, y: 88, width: 34, height: 52 },
+    blockers: [],
+    crystals: [],
+  },
+  2: {
+    name: 'Level 2: Meteorite Gauntlet',
+    spawn: { x: 60, y: 432 },
+    platforms: [
+      { x: 20, y: 470, width: 160, height: 70 },
+      { x: 630, y: 140, width: 150, height: 26 },
+    ],
+    goal: { x: 705, y: 88, width: 34, height: 52 },
+    blockers: [],
+    crystals: [],
+  },
+};
 
 /**
- * Load Level 1 static training platforms and reset the player at the starting ledge.
+ * Load a level by number, updating HUD, platforms, goal beacon, and player spawn.
+ * @param {number} levelNum
  */
-function loadLevel1Platforms() {
-  platforms = LEVEL_1_PLATFORMS.map((platform) => ({ ...platform }));
-  player.spawnX = 80;
-  player.spawnY = 432;
+function loadLevel(levelNum) {
+  const targetLevel = LEVELS[levelNum] ? levelNum : 1;
+  const levelData = LEVELS[targetLevel];
+
+  currentLevel = targetLevel;
+  dom.hudLevel.textContent = levelData.name;
+  platforms = levelData.platforms.map((platform) => ({ ...platform }));
+
+  goalBeacon.x = levelData.goal.x;
+  goalBeacon.y = levelData.goal.y;
+  goalBeacon.width = levelData.goal.width;
+  goalBeacon.height = levelData.goal.height;
+  goalBeacon.active = true;
+  goalBeacon.pulsePhase = 0;
+
+  player.spawnX = levelData.spawn.x;
+  player.spawnY = levelData.spawn.y;
   resetPlayer();
 }
 
@@ -567,7 +602,7 @@ function gameLoop(timestamp) {
  * Initialize engine timing and start the main game loop.
  */
 function startEngine() {
-  loadLevel1Platforms();
+  loadLevel(1);
   if (animationFrameId !== null) {
     cancelAnimationFrame(animationFrameId);
   }
