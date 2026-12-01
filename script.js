@@ -71,13 +71,18 @@ const LEVELS = {
     crystals: [],
   },
   2: {
-    name: 'Level 2: Meteorite Gauntlet',
-    spawn: { x: 60, y: 432 },
+    name: 'Level 2: Orbit Gauntlet',
+    spawn: { x: 40, y: 442 },
     platforms: [
-      { x: 20, y: 470, width: 160, height: 70 },
-      { x: 630, y: 140, width: 150, height: 26 },
+      { x: 20, y: 480, width: 110, height: 60 },
+      { x: 220, y: 430, width: 95, height: 20 },
+      { x: 415, y: 365, width: 85, height: 20 },
+      { x: 615, y: 295, width: 95, height: 20 },
+      { x: 380, y: 215, width: 90, height: 20 },
+      { x: 155, y: 155, width: 95, height: 20 },
+      { x: 560, y: 110, width: 120, height: 24 },
     ],
-    goal: { x: 705, y: 88, width: 34, height: 52 },
+    goal: { x: 603, y: 58, width: 34, height: 52 },
     blockers: [],
     crystals: [],
   },
@@ -372,8 +377,13 @@ function enforceWorldBounds() {
  * Handle reaching the extraction beacon for the current level.
  */
 function onLevelGoalReached() {
-  console.log('Level 1 Complete!');
-  resetPlayer();
+  if (currentLevel === 1) {
+    loadLevel(2);
+    return;
+  }
+
+  console.log('All Levels Complete!');
+  loadLevel(1);
 }
 
 /**
