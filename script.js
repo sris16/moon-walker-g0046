@@ -230,7 +230,7 @@ function getOverlapDepth(rectA, rectB) {
 }
 
 /**
- * Resolve player collisions against platforms and update grounded state.
+ * Resolve player collisions against platforms (top, ceiling, and sides) and update grounded state.
  */
 function resolvePlatformCollisions() {
   player.isGrounded = false;
@@ -242,14 +242,30 @@ function resolvePlatformCollisions() {
 
     const { overlapX, overlapY } = getOverlapDepth(player, platform);
 
-    if (
-      overlapY <= overlapX &&
-      player.vy >= 0 &&
-      player.y + player.height - overlapY <= platform.y + 4
-    ) {
-      player.y = platform.y - player.height;
-      player.vy = 0;
-      player.isGrounded = true;
+    if (overlapY <= overlapX) {
+      if (player.vy >= 0 && player.y + player.height - overlapY <= platform.y + 4) {
+        player.y = platform.y - player.height;
+        player.vy = 0;
+        player.isGrounded = true;
+      } else if (player.vy < 0) {
+        player.y = platform.y + platform.height;
+        player.vy = 0;
+      }
+    } else {
+      const playerCenterX = player.x + player.width / 2;
+      const platformCenterX = platform.x + platform.width / 2;
+
+      if (playerCenterX < platformCenterX) {
+        player.x = platform.x - player.width;
+        if (player.vx > 0) {
+          player.vx = 0;
+        }
+      } else {
+        player.x = platform.x + platform.width;
+        if (player.vx < 0) {
+          player.vx = 0;
+        }
+      }
     }
   }
 }
