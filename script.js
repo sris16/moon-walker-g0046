@@ -165,11 +165,26 @@ function updatePlayerHorizontal(dt) {
 }
 
 /**
+ * Apply lunar gravity, clamp terminal velocity, and integrate vertical position.
+ * @param {number} dt
+ */
+function updatePlayerVertical(dt) {
+  player.vy += PHYSICS_CONFIG.gravity * dt;
+
+  if (player.vy > PHYSICS_CONFIG.maxFallSpeed) {
+    player.vy = PHYSICS_CONFIG.maxFallSpeed;
+  }
+
+  player.y += player.vy * dt;
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
 function update(dt) {
   updatePlayerHorizontal(dt);
+  updatePlayerVertical(dt);
 }
 
 /**
