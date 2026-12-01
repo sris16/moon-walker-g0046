@@ -489,27 +489,27 @@ function updateBlockers(dt) {
 }
 
 /**
- * Handle player contact with a moving patrol hazard.
+ * Handle player colliding with a moving hazard blocker.
  */
 function onPlayerHazardHit() {
   resetPlayer();
 }
 
 /**
- * Check player collisions against moving blockers with a forgiving 2px hitbox padding.
+ * Check player collisions against moving blockers using a 2px forgiving inner hitbox padding.
  */
 function checkBlockerCollisions() {
   const padding = 2;
 
   for (const blocker of blockers) {
-    const paddedBox = {
+    const paddedHitbox = {
       x: blocker.x + padding,
       y: blocker.y + padding,
-      width: Math.max(1, blocker.width - padding * 2),
-      height: Math.max(1, blocker.height - padding * 2),
+      width: Math.max(0, blocker.width - padding * 2),
+      height: Math.max(0, blocker.height - padding * 2),
     };
 
-    if (isAABBOverlapping(player, paddedBox)) {
+    if (isAABBOverlapping(player, paddedHitbox)) {
       onPlayerHazardHit();
       break;
     }
