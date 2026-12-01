@@ -42,6 +42,8 @@ function resetPlayer() {
   player.facing = 'right';
 }
 
+let platforms = [];
+
 const input = {
   left: false,
   right: false,
@@ -192,6 +194,39 @@ function handlePlayerJump() {
   }
 
   input.jumpPressed = false;
+}
+
+/**
+ * Check whether two axis-aligned bounding boxes intersect.
+ * @param {{ x: number, y: number, width: number, height: number }} rectA
+ * @param {{ x: number, y: number, width: number, height: number }} rectB
+ * @returns {boolean}
+ */
+function isAABBOverlapping(rectA, rectB) {
+  return (
+    rectA.x < rectB.x + rectB.width &&
+    rectA.x + rectA.width > rectB.x &&
+    rectA.y < rectB.y + rectB.height &&
+    rectA.y + rectA.height > rectB.y
+  );
+}
+
+/**
+ * Compute horizontal and vertical penetration depths between two AABBs.
+ * @param {{ x: number, y: number, width: number, height: number }} rectA
+ * @param {{ x: number, y: number, width: number, height: number }} rectB
+ * @returns {{ overlapX: number, overlapY: number }}
+ */
+function getOverlapDepth(rectA, rectB) {
+  const overlapX =
+    Math.min(rectA.x + rectA.width, rectB.x + rectB.width) - Math.max(rectA.x, rectB.x);
+  const overlapY =
+    Math.min(rectA.y + rectA.height, rectB.y + rectB.height) - Math.max(rectA.y, rectB.y);
+
+  return {
+    overlapX: Math.max(0, overlapX),
+    overlapY: Math.max(0, overlapY),
+  };
 }
 
 /**
