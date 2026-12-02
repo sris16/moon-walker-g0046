@@ -15,6 +15,7 @@ const GAME_STATES = {
 };
 
 let gameState = GAME_STATES.START;
+let overlayCooldown = 0;
 
 const PHYSICS_CONFIG = {
   gravity: 380,
@@ -255,6 +256,14 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
   }
 
+  if (gameState !== GAME_STATES.PLAYING) {
+    if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat && overlayCooldown <= 0) {
+      e.preventDefault();
+      handleOverlayAction();
+    }
+    return;
+  }
+
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
     input.left = true;
   } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
@@ -264,7 +273,7 @@ window.addEventListener('keydown', (e) => {
       input.jumpPressed = true;
     }
     input.jump = true;
-  } else if (e.code === 'KeyR' && !e.repeat && gameState === GAME_STATES.PLAYING) {
+  } else if (e.code === 'KeyR' && !e.repeat) {
     restartMission();
   }
 });
@@ -356,8 +365,10 @@ function hideOverlay() {
  */
 function setGameState(newState) {
   gameState = newState;
+  dom.overlay.dataset.state = newState;
 
   if (newState === GAME_STATES.START) {
+    overlayCooldown = 0;
     showOverlay(
       'G0046: MOON WALKER',
       'Master low-gravity arcs to reach the extraction beacon.',
@@ -365,8 +376,11 @@ function setGameState(newState) {
       'Launch Mission'
     );
   } else if (newState === GAME_STATES.PLAYING) {
+    overlayCooldown = 0;
     hideOverlay();
+    dom.overlayBtn.blur();
   } else if (newState === GAME_STATES.LEVEL_CLEAR) {
+    overlayCooldown = 0.25;
     showOverlay(
       'SECTOR 1 CLEARED',
       'Prepare for Orbital Patrols in Level 2.',
@@ -374,6 +388,7 @@ function setGameState(newState) {
       'Continue to Level 2'
     );
   } else if (newState === GAME_STATES.GAME_OVER) {
+    overlayCooldown = 0.25;
     showOverlay(
       'MISSION FAILED',
       'You drifted into a lunar hazard or crater pit.',
@@ -381,6 +396,7 @@ function setGameState(newState) {
       'Retry Mission'
     );
   } else if (newState === GAME_STATES.WIN) {
+    overlayCooldown = 0.25;
     showOverlay(
       'EXTRACTION COMPLETE',
       'All lunar sectors cleared!',
@@ -390,9 +406,10 @@ function setGameState(newState) {
   }
 }
 
-dom.restartBtn.addEventListener('click', restartMission);
-
-dom.overlayBtn.addEventListener('click', () => {
+/**
+ * Handle overlay action button clicks and Enter/Space keyboard shortcuts.
+ */
+function handleOverlayAction() {
   if (gameState === GAME_STATES.START) {
     loadLevel(1);
     setGameState(GAME_STATES.PLAYING);
@@ -403,7 +420,11 @@ dom.overlayBtn.addEventListener('click', () => {
     loadLevel(1);
     setGameState(GAME_STATES.PLAYING);
   }
-});
+}
+
+dom.restartBtn.addEventListener('click', restartMission);
+
+dom.overlayBtn.addEventListener('click', handleOverlayAction);
 
 /**
  * Fill the viewport with a deep lunar-night sky gradient and a subtle bottom horizon glow.
@@ -675,6 +696,7 @@ function updateCrystals() {
 function update(dt) {
   goalBeacon.pulsePhase += dt * 3;
   crystalAnimPhase += dt * 4;
+  overlayCooldown = Math.max(0, overlayCooldown - dt);
 
   if (gameState !== GAME_STATES.PLAYING) {
     return;
