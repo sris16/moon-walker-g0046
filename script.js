@@ -6,6 +6,16 @@ const GAME_CONFIG = {
   debug: false,
 };
 
+const GAME_STATES = {
+  START: 'START',
+  PLAYING: 'PLAYING',
+  LEVEL_CLEAR: 'LEVEL_CLEAR',
+  GAME_OVER: 'GAME_OVER',
+  WIN: 'WIN',
+};
+
+let gameState = GAME_STATES.START;
+
 const PHYSICS_CONFIG = {
   gravity: 380,
   jumpImpulse: -360,
@@ -283,6 +293,81 @@ const dom = {
 };
 
 /**
+ * Show the modal overlay with populated title, message, stats, and action button text.
+ * @param {string} title
+ * @param {string} message
+ * @param {string} statsText
+ * @param {string} buttonText
+ */
+function showOverlay(title, message, statsText, buttonText) {
+  dom.overlayTitle.textContent = title;
+  dom.overlayMessage.textContent = message;
+  dom.overlayStats.textContent = statsText;
+  dom.overlayBtn.textContent = buttonText;
+  dom.overlay.classList.remove('hidden');
+}
+
+/**
+ * Hide the modal overlay.
+ */
+function hideOverlay() {
+  dom.overlay.classList.add('hidden');
+}
+
+/**
+ * Transition the game state machine and update the overlay UI accordingly.
+ * @param {string} newState
+ */
+function setGameState(newState) {
+  gameState = newState;
+
+  if (newState === GAME_STATES.START) {
+    showOverlay(
+      'G0046: MOON WALKER',
+      'Master low-gravity arcs to reach the extraction beacon.',
+      'Controls: A/D or Arrows to Move • Space/W/Up to Jump',
+      'Launch Mission'
+    );
+  } else if (newState === GAME_STATES.PLAYING) {
+    hideOverlay();
+  } else if (newState === GAME_STATES.LEVEL_CLEAR) {
+    showOverlay(
+      'SECTOR 1 CLEARED',
+      'Prepare for Orbital Patrols in Level 2.',
+      `Current Score: ${score}`,
+      'Continue to Level 2'
+    );
+  } else if (newState === GAME_STATES.GAME_OVER) {
+    showOverlay(
+      'MISSION FAILED',
+      'You drifted into a lunar hazard or crater pit.',
+      `Final Score: ${score}`,
+      'Retry Mission'
+    );
+  } else if (newState === GAME_STATES.WIN) {
+    showOverlay(
+      'EXTRACTION COMPLETE',
+      'All lunar sectors cleared!',
+      `Final Score: ${score}`,
+      'Play Again'
+    );
+  }
+}
+
+dom.overlayBtn.addEventListener('click', () => {
+  if (gameState === GAME_STATES.START) {
+    loadLevel(1);
+    setGameState(GAME_STATES.PLAYING);
+  } else if (gameState === GAME_STATES.LEVEL_CLEAR) {
+    loadLevel(2);
+    setGameState(GAME_STATES.PLAYING);
+  } else if (gameState === GAME_STATES.GAME_OVER || gameState === GAME_STATES.WIN) {
+    loadLevel(1);
+    setGameState(GAME_STATES.PLAYING);
+  }
+});
+
+/**
  * Fill the viewport with a deep lunar-night sky gradient and a subtle bottom horizon glow.
  */
 function clearCanvas() {
@@ -443,7 +528,7 @@ function resolvePlatformCollisions() {
  * Handle player falling into a lunar pit below the viewport.
  */
 function onPlayerPitFall() {
-  resetPlayer();
+  setGameState(GAME_STATES.GAME_OVER);
 }
 
 /**
@@ -479,12 +564,10 @@ function enforceWorldBounds() {
  */
 function onLevelGoalReached() {
   if (currentLevel === 1) {
-    loadLevel(2);
-    return;
+    setGameState(GAME_STATES.LEVEL_CLEAR);
+  } else {
+    setGameState(GAME_STATES.WIN);
   }
-
-  console.log('All Levels Complete!');
-  loadLevel(1);
 }
 
 /**
@@ -510,7 +593,7 @@ function updateBlockers(dt) {
  * Handle player colliding with a moving hazard blocker.
  */
 function onPlayerHazardHit() {
-  resetPlayer();
+  setGameState(GAME_STATES.GAME_OVER);
 }
 
 /**
@@ -535,12 +618,9 @@ function checkBlockerCollisions() {
 }
 
 /**
- * Animate crystals and handle player collection and score updates.
- * @param {number} dt
+ * Handle player crystal collection and score updates.
  */
-function updateCrystals(dt) {
-  crystalAnimPhase += dt * 4;
-
+function updateCrystals() {
   for (const crystal of crystals) {
     if (!crystal.collected && isAABBOverlapping(player, crystal)) {
       crystal.collected = true;
@@ -555,6 +635,13 @@ function updateCrystals(dt) {
  * @param {number} dt
  */
 function update(dt) {
+  goalBeacon.pulsePhase += dt * 3;
+  crystalAnimPhase += dt * 4;
+
+  if (gameState !== GAME_STATES.PLAYING) {
+    return;
+  }
+
   updateBlockers(dt);
   checkBlockerCollisions();
   handlePlayerJump();
@@ -562,8 +649,7 @@ function update(dt) {
   updatePlayerVertical(dt);
   resolvePlatformCollisions();
   enforceWorldBounds();
-  updateCrystals(dt);
-  goalBeacon.pulsePhase += dt * 3;
+  updateCrystals();
   checkGoalReached();
 }
 
@@ -859,6 +945,7 @@ function gameLoop(timestamp) {
  */
 function startEngine() {
   loadLevel(1);
+  setGameState(GAME_STATES.START);
   if (animationFrameId !== null) {
     cancelAnimationFrame(animationFrameId);
   }
