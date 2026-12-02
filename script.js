@@ -57,6 +57,7 @@ let platforms = [];
 let blockers = [];
 let crystals = [];
 let score = 0;
+let elapsedTime = 0;
 let crystalAnimPhase = 0;
 
 /**
@@ -208,7 +209,7 @@ function loadLevel(levelNum) {
 
   if (targetLevel === 1) {
     score = 0;
-    dom.hudScore.textContent = 'Score: 0';
+    elapsedTime = 0;
   }
 
   goalBeacon.x = levelData.goal.x;
@@ -221,6 +222,7 @@ function loadLevel(levelNum) {
   player.spawnX = levelData.spawn.x;
   player.spawnY = levelData.spawn.y;
   resetPlayer();
+  updateHUD();
 }
 
 const input = {
@@ -262,6 +264,8 @@ window.addEventListener('keydown', (e) => {
       input.jumpPressed = true;
     }
     input.jump = true;
+  } else if (e.code === 'KeyR' && !e.repeat && gameState === GAME_STATES.PLAYING) {
+    restartMission();
   }
 });
 
@@ -291,6 +295,38 @@ const dom = {
   overlayStats: document.getElementById('overlay-stats'),
   overlayBtn: document.getElementById('overlay-btn'),
 };
+
+/**
+ * Format elapsed seconds as MM:SS.d.
+ * @param {number} seconds
+ * @returns {string}
+ */
+function formatTime(seconds) {
+  const totalTenths = Math.floor(Math.max(0, seconds) * 10);
+  const tenths = totalTenths % 10;
+  const totalSeconds = Math.floor(totalTenths / 10);
+  const secs = totalSeconds % 60;
+  const mins = Math.floor(totalSeconds / 60);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+
+/**
+ * Synchronize level, score, and timer readouts in the top HUD bar.
+ */
+function updateHUD() {
+  dom.hudLevel.textContent = LEVELS[currentLevel].name;
+  dom.hudScore.textContent = `Score: ${score}`;
+  dom.hudTimer.textContent = `Time: ${formatTime(elapsedTime)}`;
+}
+
+/**
+ * Restart the mission from Level 1 and blur the restart button to keep Spacebound to jump.
+ */
+function restartMission() {
+  loadLevel(1);
+  setGameState(GAME_STATES.PLAYING);
+  dom.restartBtn.blur();
+}
 
 /**
  * Show the modal overlay with populated title, message, stats, and action button text.
@@ -334,25 +370,27 @@ function setGameState(newState) {
     showOverlay(
       'SECTOR 1 CLEARED',
       'Prepare for Orbital Patrols in Level 2.',
-      `Current Score: ${score}`,
+      `Score: ${score}  •  Time: ${formatTime(elapsedTime)}`,
       'Continue to Level 2'
     );
   } else if (newState === GAME_STATES.GAME_OVER) {
     showOverlay(
       'MISSION FAILED',
       'You drifted into a lunar hazard or crater pit.',
-      `Final Score: ${score}`,
+      `Score: ${score}  •  Time: ${formatTime(elapsedTime)}`,
       'Retry Mission'
     );
   } else if (newState === GAME_STATES.WIN) {
     showOverlay(
       'EXTRACTION COMPLETE',
       'All lunar sectors cleared!',
-      `Final Score: ${score}`,
+      `Score: ${score}  •  Time: ${formatTime(elapsedTime)}`,
       'Play Again'
     );
   }
 }
+
+dom.restartBtn.addEventListener('click', restartMission);
 
 dom.overlayBtn.addEventListener('click', () => {
   if (gameState === GAME_STATES.START) {
@@ -642,6 +680,7 @@ function update(dt) {
     return;
   }
 
+  elapsedTime += dt;
   updateBlockers(dt);
   checkBlockerCollisions();
   handlePlayerJump();
@@ -651,6 +690,7 @@ function update(dt) {
   enforceWorldBounds();
   updateCrystals();
   checkGoalReached();
+  updateHUD();
 }
 
 /**
