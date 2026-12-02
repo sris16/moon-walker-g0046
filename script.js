@@ -387,6 +387,7 @@ function hideOverlay() {
 function setGameState(newState) {
   gameState = newState;
   dom.overlay.dataset.state = newState;
+  resetInput();
 
   if (newState === GAME_STATES.START) {
     overlayCooldown = 0;
@@ -771,6 +772,9 @@ function resolvePlatformCollisions() {
  * Handle player falling into a lunar pit below the viewport.
  */
 function onPlayerPitFall() {
+  if (gameState !== GAME_STATES.PLAYING) {
+    return;
+  }
   soundFX.playGameOver();
   setGameState(GAME_STATES.GAME_OVER);
 }
@@ -807,6 +811,10 @@ function enforceWorldBounds() {
  * Handle reaching the extraction beacon for the current level.
  */
 function onLevelGoalReached() {
+  if (gameState !== GAME_STATES.PLAYING) {
+    return;
+  }
+
   if (currentLevel === 1) {
     soundFX.playLevelClear();
     setGameState(GAME_STATES.LEVEL_CLEAR);
@@ -839,6 +847,9 @@ function updateBlockers(dt) {
  * Handle player colliding with a moving hazard blocker.
  */
 function onPlayerHazardHit() {
+  if (gameState !== GAME_STATES.PLAYING) {
+    return;
+  }
   soundFX.playGameOver();
   setGameState(GAME_STATES.GAME_OVER);
 }
