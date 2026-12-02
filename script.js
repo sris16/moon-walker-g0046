@@ -60,6 +60,24 @@ let crystals = [];
 let score = 0;
 let elapsedTime = 0;
 let crystalAnimPhase = 0;
+let starfieldTime = 0;
+
+const stars = Array.from({ length: 70 }, (_, i) => {
+  const seedA = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  const seedB = Math.sin(i * 93.9898 + 19.133) * 24634.6345;
+  const randA = seedA - Math.floor(seedA);
+  const randB = seedB - Math.floor(seedB);
+
+  return {
+    x: randA * GAME_CONFIG.width,
+    y: randB * (GAME_CONFIG.height - 90),
+    radius: 0.8 + (i % 3) * 0.55,
+    baseAlpha: 0.35 + ((i * 7) % 10) * 0.05,
+    twinkleSpeed: 1.2 + (i % 5) * 0.45,
+    twinklePhase: i * 0.73,
+    parallax: 0.02 + (i % 4) * 0.015,
+  };
+});
 
 /**
  * Patrol obstacle that moves along a single axis between minBound and maxBound.
@@ -694,6 +712,7 @@ function updateCrystals() {
  * @param {number} dt
  */
 function update(dt) {
+  starfieldTime += dt;
   goalBeacon.pulsePhase += dt * 3;
   crystalAnimPhase += dt * 4;
   overlayCooldown = Math.max(0, overlayCooldown - dt);
@@ -977,10 +996,89 @@ function drawCrystals() {
 }
 
 /**
+ * Render the twinkling parallax starfield and distant blue-marble Earth.
+ */
+function drawStarfield() {
+  const { width } = GAME_CONFIG;
+
+  ctx.save();
+
+  for (const star of stars) {
+    const rawX = star.x - player.x * star.parallax;
+    const starX = ((rawX % width) + width) % width;
+    const alpha = Math.max(
+      0.1,
+      Math.min(1, star.baseAlpha + Math.sin(starfieldTime * star.twinkleSpeed + star.twinklePhase) * 0.25)
+    );
+
+    ctx.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(starX, star.y, star.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Distant blue-marble Earth in the upper-right sky
+  const earthX = 640;
+  const earthY = 95;
+  const earthRadius = 28;
+
+  const atmoGlow = ctx.createRadialGradient(
+    earthX,
+    earthY,
+    earthRadius * 0.7,
+    earthX,
+    earthY,
+    earthRadius * 1.7
+  );
+  atmoGlow.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+  atmoGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = atmoGlow;
+  ctx.beginPath();
+  ctx.arc(earthX, earthY, earthRadius * 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(earthX, earthY, earthRadius, 0, Math.PI * 2);
+  ctx.clip();
+
+  const oceanGrad = ctx.createLinearGradient(
+    earthX - earthRadius,
+    earthY - earthRadius,
+    earthX + earthRadius,
+    earthY + earthRadius
+  );
+  oceanGrad.addColorStop(0, '#38bdf8');
+  oceanGrad.addColorStop(0.55, '#0284c7');
+  oceanGrad.addColorStop(1, '#1e3a8a');
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(earthX - earthRadius, earthY - earthRadius, earthRadius * 2, earthRadius * 2);
+
+  // Subtle landmass / cloud swirls
+  ctx.fillStyle = 'rgba(52, 211, 153, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(earthX - 8, earthY - 6, 9, 5, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(earthX + 4, earthY + 8, 7, 4, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crescent night-side shadow
+  ctx.fillStyle = 'rgba(5, 8, 17, 0.68)';
+  ctx.beginPath();
+  ctx.arc(earthX + 12, earthY + 6, earthRadius * 1.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
   clearCanvas();
+  drawStarfield();
   drawPlatforms();
   drawCrystals();
   drawBlockers();
