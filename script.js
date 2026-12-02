@@ -272,6 +272,7 @@ function resetInput() {
 }
 
 window.addEventListener('keydown', (e) => {
+  soundFX.unlock();
   if (PREVENT_DEFAULT_KEYS.has(e.code)) {
     e.preventDefault();
   }
@@ -442,9 +443,102 @@ function handleOverlayAction() {
   }
 }
 
-dom.restartBtn.addEventListener('click', restartMission);
+const soundFX = (() => {
+  let audioCtx = null;
 
-dom.overlayBtn.addEventListener('click', handleOverlayAction);
+  /**
+   * Lazily create and resume the Web Audio context on user interaction.
+   * @returns {AudioContext|null}
+   */
+  function getContext() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        return null;
+      }
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Schedule a single synthesized oscillator tone with an exponential gain fade.
+   */
+  function playTone({ type = 'sine', startFreq, endFreq = startFreq, duration, gain = 0.12, delay = 0 }) {
+    try {
+      const ctxAudio = getContext();
+      if (!ctxAudio) {
+        return;
+      }
+
+      const now = ctxAudio.currentTime + delay;
+      const osc = ctxAudio.createOscillator();
+      const gainNode = ctxAudio.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, now);
+      if (endFreq !== startFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(1, endFreq), now + duration);
+      }
+
+      gainNode.gain.setValueAtTime(gain, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gainNode);
+      gainNode.connect(ctxAudio.destination);
+
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch {
+      // Gracefully ignore audio errors in restricted environments
+    }
+  }
+
+  return {
+    unlock() {
+      getContext();
+    },
+    playJump() {
+      playTone({ type: 'triangle', startFreq: 190, endFreq: 420, duration: 0.16, gain: 0.12 });
+    },
+    playLand() {
+      playTone({ type: 'sine', startFreq: 110, endFreq: 55, duration: 0.08, gain: 0.08 });
+    },
+    playCrystal() {
+      playTone({ type: 'sine', startFreq: 587.33, duration: 0.09, gain: 0.12, delay: 0 });
+      playTone({ type: 'sine', startFreq: 880, duration: 0.12, gain: 0.12, delay: 0.07 });
+    },
+    playLevelClear() {
+      const notes = [440, 554.37, 659.25, 880];
+      notes.forEach((freq, idx) => {
+        playTone({ type: 'triangle', startFreq: freq, duration: 0.14, gain: 0.12, delay: idx * 0.08 });
+      });
+    },
+    playWin() {
+      this.playLevelClear();
+    },
+    playGameOver() {
+      playTone({ type: 'sawtooth', startFreq: 220, endFreq: 95, duration: 0.35, gain: 0.11 });
+    },
+  };
+})();
+
+dom.restartBtn.addEventListener('click', () => {
+  soundFX.unlock();
+  restartMission();
+});
+
+dom.overlayBtn.addEventListener('click', () => {
+  soundFX.unlock();
+  handleOverlayAction();
+});
 
 /**
  * Fill the viewport with a deep lunar-night sky gradient and a subtle bottom horizon glow.
@@ -560,6 +654,7 @@ function handlePlayerJump() {
   if (input.jumpPressed && player.isGrounded) {
     player.vy = PHYSICS_CONFIG.jumpImpulse;
     player.isGrounded = false;
+    soundFX.playJump();
     spawnParticles(player.x + player.width / 2, player.y + player.height, 8, {
       colors: ['#38bdf8', '#e2e8f0'],
       speedMin: 35,
@@ -656,6 +751,7 @@ function resolvePlatformCollisions() {
   }
 
   if (!wasGrounded && player.isGrounded) {
+    soundFX.playLand();
     spawnParticles(player.x + player.width / 2, player.y + player.height, 7, {
       colors: ['#94a3b8', '#cbd5e1'],
       speedMin: 25,
@@ -675,6 +771,7 @@ function resolvePlatformCollisions() {
  * Handle player falling into a lunar pit below the viewport.
  */
 function onPlayerPitFall() {
+  soundFX.playGameOver();
   setGameState(GAME_STATES.GAME_OVER);
 }
 
@@ -711,8 +808,10 @@ function enforceWorldBounds() {
  */
 function onLevelGoalReached() {
   if (currentLevel === 1) {
+    soundFX.playLevelClear();
     setGameState(GAME_STATES.LEVEL_CLEAR);
   } else {
+    soundFX.playWin();
     setGameState(GAME_STATES.WIN);
   }
 }
@@ -740,6 +839,7 @@ function updateBlockers(dt) {
  * Handle player colliding with a moving hazard blocker.
  */
 function onPlayerHazardHit() {
+  soundFX.playGameOver();
   setGameState(GAME_STATES.GAME_OVER);
 }
 
@@ -773,6 +873,7 @@ function updateCrystals() {
       crystal.collected = true;
       score += 100;
       dom.hudScore.textContent = `Score: ${score}`;
+      soundFX.playCrystal();
       spawnParticles(crystal.x + crystal.width / 2, crystal.y + crystal.height / 2, 10, {
         colors: ['#fde047', '#38bdf8'],
         speedMin: 40,
