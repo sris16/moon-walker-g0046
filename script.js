@@ -57,6 +57,7 @@ let currentLevel = 1;
 let platforms = [];
 let blockers = [];
 let crystals = [];
+let particles = [];
 let score = 0;
 let elapsedTime = 0;
 let crystalAnimPhase = 0;
@@ -225,6 +226,7 @@ function loadLevel(levelNum) {
   platforms = levelData.platforms.map((platform) => ({ ...platform }));
   blockers = (levelData.blockers || []).map((blocker) => new MovingBlocker(blocker));
   crystals = (levelData.crystals || []).map((crystal) => ({ ...crystal, collected: false }));
+  particles = [];
 
   if (targetLevel === 1) {
     score = 0;
@@ -512,12 +514,64 @@ function updatePlayerVertical(dt) {
 }
 
 /**
+ * Spawn lightweight particles with randomized spread velocities and lifespans.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} count
+ * @param {Object} [options]
+ */
+function spawnParticles(x, y, count, options = {}) {
+  const {
+    colors = ['#e2e8f0'],
+    speedMin = 20,
+    speedMax = 90,
+    angleMin = 0,
+    angleMax = Math.PI * 2,
+    radiusMin = 1.5,
+    radiusMax = 3.5,
+    lifeMin = 0.25,
+    lifeMax = 0.55,
+    gravity = 120,
+  } = options;
+
+  for (let i = 0; i < count; i++) {
+    const angle = angleMin + Math.random() * (angleMax - angleMin);
+    const speed = speedMin + Math.random() * (speedMax - speedMin);
+    const maxLife = lifeMin + Math.random() * (lifeMax - lifeMin);
+
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: radiusMin + Math.random() * (radiusMax - radiusMin),
+      color: colors[i % colors.length],
+      life: maxLife,
+      maxLife,
+      gravity,
+    });
+  }
+}
+
+/**
  * Trigger lunar jump impulse when grounded and apply variable jump height damping.
  */
 function handlePlayerJump() {
   if (input.jumpPressed && player.isGrounded) {
     player.vy = PHYSICS_CONFIG.jumpImpulse;
     player.isGrounded = false;
+    spawnParticles(player.x + player.width / 2, player.y + player.height, 8, {
+      colors: ['#38bdf8', '#e2e8f0'],
+      speedMin: 35,
+      speedMax: 105,
+      angleMin: Math.PI * 0.15,
+      angleMax: Math.PI * 0.85,
+      radiusMin: 1.5,
+      radiusMax: 3.2,
+      lifeMin: 0.2,
+      lifeMax: 0.45,
+      gravity: 160,
+    });
   }
 
   if (!input.jump && player.vy < -120) {
@@ -564,6 +618,7 @@ function getOverlapDepth(rectA, rectB) {
  * Resolve player collisions against platforms (top, ceiling, and sides) and update grounded state.
  */
 function resolvePlatformCollisions() {
+  const wasGrounded = player.isGrounded;
   player.isGrounded = false;
 
   for (const platform of platforms) {
@@ -598,6 +653,21 @@ function resolvePlatformCollisions() {
         }
       }
     }
+  }
+
+  if (!wasGrounded && player.isGrounded) {
+    spawnParticles(player.x + player.width / 2, player.y + player.height, 7, {
+      colors: ['#94a3b8', '#cbd5e1'],
+      speedMin: 25,
+      speedMax: 80,
+      angleMin: Math.PI * 1.05,
+      angleMax: Math.PI * 1.95,
+      radiusMin: 1.5,
+      radiusMax: 3.5,
+      lifeMin: 0.25,
+      lifeMax: 0.5,
+      gravity: 90,
+    });
   }
 }
 
@@ -703,8 +773,33 @@ function updateCrystals() {
       crystal.collected = true;
       score += 100;
       dom.hudScore.textContent = `Score: ${score}`;
+      spawnParticles(crystal.x + crystal.width / 2, crystal.y + crystal.height / 2, 10, {
+        colors: ['#fde047', '#38bdf8'],
+        speedMin: 40,
+        speedMax: 130,
+        radiusMin: 1.5,
+        radiusMax: 3.2,
+        lifeMin: 0.3,
+        lifeMax: 0.6,
+        gravity: 60,
+      });
     }
   }
+}
+
+/**
+ * Update active particles and remove expired ones.
+ * @param {number} dt
+ */
+function updateParticles(dt) {
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += p.gravity * dt;
+    p.life -= dt;
+  }
+
+  particles = particles.filter((p) => p.life > 0);
 }
 
 /**
@@ -730,6 +825,7 @@ function update(dt) {
   resolvePlatformCollisions();
   enforceWorldBounds();
   updateCrystals();
+  updateParticles(dt);
   checkGoalReached();
   updateHUD();
 }
@@ -1074,6 +1170,23 @@ function drawStarfield() {
 }
 
 /**
+ * Render active particles with fade-out alpha.
+ */
+function drawParticles() {
+  ctx.save();
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
@@ -1084,6 +1197,7 @@ function render() {
   drawBlockers();
   drawGoalBeacon();
   drawPlayer();
+  drawParticles();
 }
 
 /**
