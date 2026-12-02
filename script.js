@@ -45,6 +45,9 @@ function resetPlayer() {
 let currentLevel = 1;
 let platforms = [];
 let blockers = [];
+let crystals = [];
+let score = 0;
+let crystalAnimPhase = 0;
 
 /**
  * Patrol obstacle that moves along a single axis between minBound and maxBound.
@@ -116,7 +119,11 @@ const LEVELS = {
     ],
     goal: { x: 705, y: 88, width: 34, height: 52 },
     blockers: [],
-    crystals: [],
+    crystals: [
+      { x: 325, y: 380, width: 16, height: 16 },
+      { x: 520, y: 315, width: 16, height: 16 },
+      { x: 305, y: 230, width: 16, height: 16 },
+    ],
   },
   2: {
     name: 'Level 2: Orbit Gauntlet',
@@ -166,7 +173,12 @@ const LEVELS = {
         dir: 1,
       },
     ],
-    crystals: [],
+    crystals: [
+      { x: 260, y: 385, width: 16, height: 16 },
+      { x: 450, y: 320, width: 16, height: 16 },
+      { x: 415, y: 170, width: 16, height: 16 },
+      { x: 195, y: 110, width: 16, height: 16 },
+    ],
   },
 };
 
@@ -182,6 +194,12 @@ function loadLevel(levelNum) {
   dom.hudLevel.textContent = levelData.name;
   platforms = levelData.platforms.map((platform) => ({ ...platform }));
   blockers = (levelData.blockers || []).map((blocker) => new MovingBlocker(blocker));
+  crystals = (levelData.crystals || []).map((crystal) => ({ ...crystal, collected: false }));
+
+  if (targetLevel === 1) {
+    score = 0;
+    dom.hudScore.textContent = 'Score: 0';
+  }
 
   goalBeacon.x = levelData.goal.x;
   goalBeacon.y = levelData.goal.y;
@@ -517,6 +535,22 @@ function checkBlockerCollisions() {
 }
 
 /**
+ * Animate crystals and handle player collection and score updates.
+ * @param {number} dt
+ */
+function updateCrystals(dt) {
+  crystalAnimPhase += dt * 4;
+
+  for (const crystal of crystals) {
+    if (!crystal.collected && isAABBOverlapping(player, crystal)) {
+      crystal.collected = true;
+      score += 100;
+      dom.hudScore.textContent = `Score: ${score}`;
+    }
+  }
+}
+
+/**
  * Advance game state by a frame-rate-independent delta time in seconds.
  * @param {number} dt
  */
@@ -528,6 +562,7 @@ function update(dt) {
   updatePlayerVertical(dt);
   resolvePlatformCollisions();
   enforceWorldBounds();
+  updateCrystals(dt);
   goalBeacon.pulsePhase += dt * 3;
   checkGoalReached();
 }
@@ -747,11 +782,59 @@ function drawBlockers() {
 }
 
 /**
+ * Render uncollected lunar crystals as gently bobbing glowing diamond shards.
+ */
+function drawCrystals() {
+  ctx.save();
+
+  crystals.forEach((crystal, index) => {
+    if (crystal.collected) {
+      return;
+    }
+
+    const bobOffset = Math.sin(crystalAnimPhase + index * 1.1) * 3;
+    const centerX = crystal.x + crystal.width / 2;
+    const centerY = crystal.y + crystal.height / 2 + bobOffset;
+    const halfW = crystal.width / 2;
+    const halfH = crystal.height / 2;
+
+    // Outer glow
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, halfW + 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cyan outer diamond shard
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY - halfH);
+    ctx.lineTo(centerX + halfW, centerY);
+    ctx.lineTo(centerX, centerY + halfH);
+    ctx.lineTo(centerX - halfW, centerY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm amber inner core
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY - halfH * 0.45);
+    ctx.lineTo(centerX + halfW * 0.45, centerY);
+    ctx.lineTo(centerX, centerY + halfH * 0.45);
+    ctx.lineTo(centerX - halfW * 0.45, centerY);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+/**
  * Render the current frame to the 2D canvas.
  */
 function render() {
   clearCanvas();
   drawPlatforms();
+  drawCrystals();
   drawBlockers();
   drawGoalBeacon();
   drawPlayer();
